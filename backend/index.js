@@ -7,6 +7,9 @@ const cors    = require('cors');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
+const profileUploadsDirectory = process.env.UPLOAD_DIR
+  ? path.resolve(__dirname, process.env.UPLOAD_DIR)
+  : path.join(__dirname, 'uploads', 'profiles');
 
 // ── Import route files ────────────────────────────────────────────────────────
 const readingsRoutes    = require('./routes/readings');
@@ -15,23 +18,28 @@ const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profile');
 const deviceRoutes = require('./routes/device');
 const marketPriceRoutes = require('./routes/marketPrices');
-         // NEW
+const { addFrontendHosting } = require('./middleware/frontendHosting');
 
 // ── Import Blynk poller ───────────────────────────────────────────────────────
 const { startBlynkPoller } = require('./services/blynkPoller'); // NEW
 
 const app  = express();
 const PORT = process.env.PORT || 8080;
+const frontendOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: [...new Set([...frontendOrigins, 'http://localhost:5173'])],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
 }));
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/api/uploads/profiles', express.static(profileUploadsDirectory));
 app.use('/api/uploads', express.static(path.join(__dirname, 'uploads')));
 
 
@@ -48,7 +56,18 @@ app.use('/api/auth', authRoutes);     // <-- NEW
 app.use('/api/profile', profileRoutes);
 app.use('/api/device', deviceRoutes);
 app.use('/api/market-prices', marketPriceRoutes);
-                    // NEW
+
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.method} ${req.originalUrl} not found`,
+  });
+});
+
+if (process.env.NODE_ENV === 'production') {
+  const frontendDirectory = path.resolve(__dirname, '..', 'frontend-only', 'dist');
+  addFrontendHosting(app, frontendDirectory);
+}
 
 // ── 404 handler ───────────────────────────────────────────────────────────────
 app.use((req, res) => {
@@ -62,9 +81,9 @@ app.use((err, req, res, next) => {
 });
 
 // ── Start server ──────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`🚀 OnionWatch API running at http://localhost:${PORT}`);
-  console.log(`📋 Health check: http://localhost:${PORT}/api/health`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 OnionWatch API listening on port ${PORT}`);
+  console.log(`📋 Health check: /api/health`);
 
   // Start polling Blynk every 5 seconds and saving to MySQL  // NEW
   if (process.env.ENABLE_BLYNK_POLLER === 'true') {

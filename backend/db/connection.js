@@ -16,16 +16,21 @@ if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
   throw new Error('DB_PORT must be an integer between 1 and 65535.');
 }
 
+const sslEnabled = process.env.DB_SSL?.toLowerCase() !== 'false';
+const ssl = sslEnabled
+  ? {
+      rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED?.toLowerCase() !== 'false',
+      ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA } : {}),
+    }
+  : undefined;
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   port: dbPort,
-
-  ssl: {
-    rejectUnauthorized: false
-  },
+  ssl,
 
   waitForConnections: true,
   connectionLimit: 10,
@@ -35,7 +40,7 @@ const pool = mysql.createPool({
 // Quick check on startup
 pool.getConnection()
   .then((conn) => {
-    console.log('✅ Aiven MySQL Database Connected');
+    console.log('✅ MySQL-compatible database connected');
     conn.release();
   })
   .catch((err) => {

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera } from 'lucide-react';
-
-const API_BASE = 'http://localhost:8080/api';
+import { API_BASE, csrfFetch, PROFILE_UPLOADS_ENABLED } from '../lib/api';
 
 type RegisterPageProps = {
   onRegisterSuccess?: () => void;
@@ -57,7 +56,7 @@ export default function RegisterPage({ onRegisterSuccess }: RegisterPageProps) {
         if (profilePhoto) {
           const photoData = new FormData();
           photoData.append('photo', profilePhoto);
-          const photoResponse = await fetch(`${API_BASE}/profile/photo`, {
+          const photoResponse = await csrfFetch(`${API_BASE}/profile/photo`, {
             method: 'POST',
             credentials: 'include',
             body: photoData,
@@ -88,7 +87,7 @@ export default function RegisterPage({ onRegisterSuccess }: RegisterPageProps) {
         <InputField label={t('auth.phone')} value={form.phone} onChange={(value) => update('phone', value)} />
         <InputField label={t('auth.farmSize')} type="number" value={form.farm_size_acres} onChange={(value) => update('farm_size_acres', value)} />
         <InputField label={t('auth.experience')} type="number" value={form.years_of_experience} onChange={(value) => update('years_of_experience', value)} />
-        <div>
+        {PROFILE_UPLOADS_ENABLED && <div>
           <label className="text-xs font-medium text-stone-400 flex items-center gap-1.5">
             <Camera className="w-4 h-4" /> Profile Photo
           </label>
@@ -102,7 +101,12 @@ export default function RegisterPage({ onRegisterSuccess }: RegisterPageProps) {
             className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm mt-1"
           />
           <p className="text-xs text-stone-400 mt-1">Optional image, maximum 5 MB</p>
-        </div>
+        </div>}
+        {!PROFILE_UPLOADS_ENABLED && (
+          <p className="text-xs text-stone-500">
+            Profile photo uploads are disabled here because local storage is temporary.
+          </p>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={submitting} className="w-full py-2 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:opacity-50">
           {submitting ? t('auth.creatingAccount') : t('auth.createOne')}

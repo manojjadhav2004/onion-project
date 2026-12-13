@@ -11,8 +11,8 @@ import MarketPricePage from './pages/MarketPricePage';
 import type { Alert } from './lib/mockData';
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from './components/LanguageSelector';
+import { API_BASE, csrfFetch } from './lib/api';
 
-const API_BASE = "http://localhost:8080/api";
 interface Farmer {
   full_name: string;
   farm_name: string;
@@ -30,6 +30,7 @@ function App() {
   const [authChecked, setAuthChecked]         = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showRegister, setShowRegister]       = useState(false);
+  const [logoutError, setLogoutError] = useState('');
 
   const [activePage, setActivePage] = useState<PageKey>('home');
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -96,21 +97,31 @@ useEffect(() => {
   }, []);
 
   function handleLoginSuccess() {
+    setLogoutError('');
     setIsAuthenticated(true);
   }
 
   function handleRegisterSuccess() {
+    setLogoutError('');
     setIsAuthenticated(true);
   }
 
-  function handleLogout() {
-    fetch(`${API_BASE}/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    }).finally(() => {
+  async function handleLogout() {
+    setLogoutError('');
+    try {
+      const response = await csrfFetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error(`Logout failed (HTTP ${response.status}). Please retry.`);
+      }
       setIsAuthenticated(false);
       setActivePage('home');
-    });
+    } catch (error) {
+      console.error('Logout failed:', error);
+      setLogoutError(error instanceof Error ? error.message : 'Logout failed. Please retry.');
+    }
   }
 
   const handleNavigate = (page: PageKey) => {
@@ -188,6 +199,11 @@ useEffect(() => {
       <Navbar activePage={activePage} onNavigate={handleNavigate} alertCount={unreadAlerts}  farmer={farmer}  onLogout={handleLogout} 
 />
       <div className="flex-1 min-w-0">
+        {logoutError && (
+          <p role="alert" className="mx-4 mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 sm:mx-6 lg:mx-8">
+            {logoutError}
+          </p>
+        )}
         {/* Mobile top bar */}
         <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-stone-200 sticky top-0 z-40">
           <div className="flex items-center gap-2">

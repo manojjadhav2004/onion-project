@@ -4,11 +4,10 @@ import { FarmerProfile } from '../lib/mockData';
 import { useTranslation } from 'react-i18next';
 import DeviceStatusIndicator from '../components/DeviceStatusIndicator';
 import { useDeviceStatus } from '../lib/useDeviceStatus';
-const API_BASE = "http://localhost:8080/api";
+import { API_BASE, csrfFetch, PROFILE_UPLOADS_ENABLED, resolveApiAssetUrl } from '../lib/api';
 
 function profilePhotoUrl(photoPath: string) {
-  const normalizedPath = photoPath.startsWith('/api/') ? photoPath : `/api${photoPath}`;
-  return `${API_BASE.replace('/api', '')}${normalizedPath}`;
+  return resolveApiAssetUrl(photoPath);
 }
 export default function ProfilePage() {
   const { t, i18n } = useTranslation();
@@ -20,6 +19,7 @@ export default function ProfilePage() {
   const [saving, setSaving]   = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [profilePhotoFailed, setProfilePhotoFailed] = useState(false);
 
   const [form, setForm] = useState({
     full_name: '',
@@ -69,7 +69,7 @@ export default function ProfilePage() {
   function handleSave() {
     setSaving(true);
 
-    fetch(`${API_BASE}/profile`, {
+    csrfFetch(`${API_BASE}/profile`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include', // REQUIRED -- sends the httpOnly auth cookie
@@ -108,7 +108,7 @@ export default function ProfilePage() {
     try {
       const formData = new FormData();
       formData.append('photo', file);
-      const response = await fetch(`${API_BASE}/profile/photo`, {
+      const response = await csrfFetch(`${API_BASE}/profile/photo`, {
         method: 'POST',
         credentials: 'include',
         body: formData,
@@ -116,6 +116,7 @@ export default function ProfilePage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Photo upload failed');
       setFarmer((current) => current ? { ...current, profile_photo_url: result.data.profile_photo_url } : current);
+      setProfilePhotoFailed(false);
       window.dispatchEvent(new CustomEvent('profile-photo-updated', { detail: result.data.profile_photo_url }));
     } catch (error) {
       setPhotoError(error instanceof Error ? error.message : 'Photo upload failed');
@@ -181,15 +182,23 @@ export default function ProfilePage() {
         <div className="relative flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex shrink-0 flex-col items-center gap-2">
             <div className="w-20 h-20 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl font-bold border-2 border-white/30 overflow-hidden">
-              {farmer?.profile_photo_url ? (
-                <img src={profilePhotoUrl(farmer.profile_photo_url)} alt="Profile" className="w-full h-full object-cover" />
+              {farmer?.profile_photo_url && !profilePhotoFailed ? (
+                <img
+                  src={profilePhotoUrl(farmer.profile_photo_url)}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                  onError={() => setProfilePhotoFailed(true)}
+                />
               ) : initials}
             </div>
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white text-green-700 text-xs font-semibold shadow cursor-pointer hover:bg-green-50 whitespace-nowrap" title="Upload profile photo">
+            {PROFILE_UPLOADS_ENABLED && <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white text-green-700 text-xs font-semibold shadow cursor-pointer hover:bg-green-50 whitespace-nowrap" title="Upload profile photo">
               <Camera className="w-4 h-4" />
               {uploadingPhoto ? 'Uploading...' : 'Upload profile photo'}
               <input type="file" accept="image/*" className="sr-only" onChange={handlePhotoUpload} disabled={uploadingPhoto} />
-            </label>
+            </label>}
+            {!PROFILE_UPLOADS_ENABLED && (
+              <p className="text-xs text-white/90">Photo uploads are disabled on temporary storage.</p>
+            )}
           </div>
           <div>
             <h3 className="text-xl font-bold">{form.full_name}</h3>

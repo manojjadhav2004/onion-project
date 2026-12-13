@@ -6,8 +6,8 @@
   "author": "vaibhav",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\"",
-    "start": "concurrently -k -n SERVER1,SERVER2 \"cross-env PORT=5001 ENABLE_BLYNK_POLLER=true node index.js\" \"cross-env PORT=5002 ENABLE_BLYNK_POLLER=false node index.js\"",
+    "test": "node --test",
+    "start": "node index.js",
     "dev": "nodemon index.js"
   },
   "dependencies": {

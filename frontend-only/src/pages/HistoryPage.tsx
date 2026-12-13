@@ -3,6 +3,7 @@ import { Droplets, Thermometer, Wind, LineChart as LineChartIcon } from 'lucide-
 import {type SensorReading } from '../lib/mockData';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { API_BASE } from '../lib/api';
 
 type MetricKey = 'moisture' | 'temperature' | 'gas';
 
@@ -16,7 +17,7 @@ export default function HistoryPage() {
     const fetchReadings = async () => {
       try {
         const response = await fetch(
-          "http://localhost:8080/api/readings",
+          `${API_BASE}/readings`,
           {
             credentials: "include",
           }

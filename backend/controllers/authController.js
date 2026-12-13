@@ -9,27 +9,40 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const pool = require('../db/connection');
+const { createCsrfToken, csrfCookieOptions } = require('../middleware/csrfProtection');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = '7d'; // how long a login session lasts before needing to log in again
+const JWT_EXPIRES_IN_MS = 7 * 24 * 60 * 60 * 1000;
 
 if (!JWT_SECRET) {
   // Fail loudly at startup rather than silently signing tokens with "undefined"
   throw new Error('JWT_SECRET is not set. Add it to your .env file.');
 }
 
-function signToken(farmerId) {
-  return jwt.sign({ farmerId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+function createSession(farmerId) {
+  const jti = crypto.randomBytes(32).toString('hex');
+  return {
+    jti,
+    expiresAt: Date.now() + JWT_EXPIRES_IN_MS,
+    token: jwt.sign({ farmerId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN, jwtid: jti }),
+  };
 }
 
-function setAuthCookie(res, token) {
-  res.cookie('token', token, {
+function setAuthCookies(res, session, farmerId) {
+  res.cookie('token', session.token, {
     httpOnly: true,                 // JS on the frontend can't read this -- mitigates XSS token theft
     secure: process.env.NODE_ENV === 'production', // only sent over HTTPS in production
     sameSite: 'lax',                 // reasonable default for same-site dev setups
+    path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days, matching JWT_EXPIRES_IN above
+  });
+  res.cookie('csrfToken', createCsrfToken(farmerId), {
+    ...csrfCookieOptions(),
+    maxAge: JWT_EXPIRES_IN_MS,
   });
 }
 
@@ -86,10 +99,14 @@ const register = async (req, res) => {
       [farmerId, full_name, farm_name, location, phone || null, email, farm_size_acres || 0, years_of_experience || 0]
     );
 
-    await connection.commit();
+    const session = createSession(farmerId);
+    await connection.query(
+      'INSERT INTO auth_sessions (jti, expires_at) VALUES (?, ?)',
+      [session.jti, session.expiresAt]
+    );
 
-    const token = signToken(farmerId);
-    setAuthCookie(res, token);
+    await connection.commit();
+    setAuthCookies(res, session, farmerId);
 
     res.status(201).json({ success: true, message: 'Account created successfully' });
 
@@ -128,8 +145,12 @@ const login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
-    const token = signToken(farmer.id);
-    setAuthCookie(res, token);
+    const session = createSession(farmer.id);
+    await pool.query(
+      'INSERT INTO auth_sessions (jti, expires_at) VALUES (?, ?)',
+      [session.jti, session.expiresAt]
+    );
+    setAuthCookies(res, session, farmer.id);
 
     res.json({ success: true, message: 'Logged in successfully' });
 
@@ -140,8 +161,41 @@ const login = async (req, res) => {
 };
 
 // POST /api/auth/logout
-const logout = (req, res) => {
-  res.clearCookie('token');
+const logout = async (req, res) => {
+  const token = req.cookies?.token;
+  let jti;
+
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true });
+      jti = decoded.jti;
+    } catch {
+      // An invalid or expired cookie should still be removed from the browser.
+    }
+  }
+
+  if (jti) {
+    try {
+      await pool.query(
+        'UPDATE auth_sessions SET revoked_at = ? WHERE jti = ? AND revoked_at IS NULL',
+        [Date.now(), jti]
+      );
+    } catch (error) {
+      console.error('logout session revocation error:', error.message);
+      return res.status(503).json({
+        success: false,
+        message: 'Could not revoke the server session; please retry logout',
+      });
+    }
+  }
+
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.clearCookie('csrfToken', csrfCookieOptions());
   res.json({ success: true, message: 'Logged out successfully' });
 };
 

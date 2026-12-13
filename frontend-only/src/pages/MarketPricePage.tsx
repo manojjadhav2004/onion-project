@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CalendarDays, MapPin, RefreshCw, Search, Store, TrendingUp } from 'lucide-react';
-
-const API_URL = 'http://localhost:8080/api/market-prices';
+import { API_BASE } from '../lib/api';
 
 interface MarketPrice {
   state: string;
@@ -33,7 +32,7 @@ export default function MarketPricePage() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(API_URL);
+      const response = await fetch(`${API_BASE}/market-prices`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Market prices could not be loaded.');
       setRecords(Array.isArray(result.records) ? result.records : []);

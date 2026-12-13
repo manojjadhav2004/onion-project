@@ -1,7 +1,8 @@
 import { Home, AlertTriangle, LineChart, Sprout, ShieldAlert, Store } from 'lucide-react';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from './LanguageSelector';
+import { resolveApiAssetUrl } from '../lib/api';
 
 export type PageKey = 'home' | 'spoilage' | 'alerts' | 'history' | 'market' | 'profile';
 
@@ -14,11 +15,8 @@ type Farmer = {
   profile_photo_url?: string | null;
 };
 
-const API_ORIGIN = 'http://localhost:8080';
-
 function profilePhotoUrl(photoPath: string) {
-  const normalizedPath = photoPath.startsWith('/api/') ? photoPath : `/api${photoPath}`;
-  return `${API_ORIGIN}${normalizedPath}`;
+  return resolveApiAssetUrl(photoPath);
 }
 
 type NavbarProps = {
@@ -41,7 +39,13 @@ const navItems: { key: PageKey; translationKey: string; icon: typeof Home }[] = 
 
 export default function Navbar({ activePage, onNavigate, alertCount, farmer , onLogout,}: NavbarProps) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);  //logout
+  const [profilePhotoFailed, setProfilePhotoFailed] = useState(false);
   const { t } = useTranslation();
+
+  useEffect(() => {
+    setProfilePhotoFailed(false);
+  }, [farmer?.profile_photo_url]);
+
   return (
     <aside className="hidden md:flex w-64 shrink-0 flex-col bg-white border-r border-stone-200 h-screen sticky top-0">
       <div className="flex items-center gap-3 px-6 py-6 border-b border-stone-200">
@@ -88,11 +92,12 @@ export default function Navbar({ activePage, onNavigate, alertCount, farmer , on
 className="px-4 py-4 border-t border-stone-200">
   <div className="flex items-center gap-3 px-2">
     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-500 to-lime-400 flex items-center justify-center text-white font-bold text-sm overflow-hidden">
-      {farmer?.profile_photo_url ? (
+      {farmer?.profile_photo_url && !profilePhotoFailed ? (
         <img
           src={profilePhotoUrl(farmer.profile_photo_url)}
           alt="Profile"
           className="w-full h-full object-cover"
+          onError={() => setProfilePhotoFailed(true)}
         />
       ) : farmer
         ? farmer.full_name

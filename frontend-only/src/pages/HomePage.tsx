@@ -5,8 +5,8 @@ import { SensorReading } from '../lib/mockData';
 import { useTranslation } from 'react-i18next';
 import DeviceStatusIndicator from '../components/DeviceStatusIndicator';
 import { useDeviceStatus } from '../lib/useDeviceStatus';
+import { API_BASE } from '../lib/api';
 
-const API_URL = 'http://localhost:8080/api';
 interface Farmer {
   farm_name: string;
 }
@@ -40,7 +40,7 @@ const [farmer, setFarmer]         = useState<Farmer | null>(null);
 
     try {
       // Fetch sensor readings
-     const readingsRes = await fetch(API_URL + '/readings', {
+     const readingsRes = await fetch(`${API_BASE}/readings`, {
   credentials: 'include',
 });
       if (!readingsRes.ok) {
@@ -52,7 +52,7 @@ const [farmer, setFarmer]         = useState<Farmer | null>(null);
       setReadings(readingsJson.data || []); // fallback to [] if data is ever missing
 
       // Fetch farmer profile
-    const profileRes = await fetch(API_URL + '/profile', {
+    const profileRes = await fetch(`${API_BASE}/profile`, {
   credentials: 'include',
 });
       if (!profileRes.ok) {

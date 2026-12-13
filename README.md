@@ -12,7 +12,6 @@ OnionWatch is a smart agricultural monitoring platform designed to track onion s
 - Dashboard for storage health, alerts, and recommendations
 - Historical data tracking for analysis and reporting
 - Multi-language frontend support
-- Redis support for caching / optional background data services
 - Blynk Cloud integration for live environmental sensor polling
 
 ## Tech Stack
@@ -20,23 +19,23 @@ OnionWatch is a smart agricultural monitoring platform designed to track onion s
 - Frontend: React, TypeScript, Vite, Tailwind CSS
 - Backend: Node.js, Express.js
 - Database: MySQL
-- Caching / optional services: Redis
-- AI Model: Python, TensorFlow/Keras, FastAPI
-- Testing: Playwright
+- AI Model: Python, TensorFlow/Keras
+- Checks: Vite production build and TypeScript typecheck
+
+## Deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for Render, MySQL-compatible database, environment variable, and verification instructions. The pre-change findings are recorded in [DEPLOYMENT_AUDIT.md](./DEPLOYMENT_AUDIT.md).
 
 ## Project Structure
 
 ```text
-onionwatch-frontend-only/
+.
 ├── backend/                 # Express API, auth, routes, database logic
 ├── frontend-only/           # React + Vite frontend
-├── aimodel/                 # AI model and prediction service
-├── tests/                   # E2E test specs
-├── compose.yaml             # Redis container setup
-├── package.json             # Root Playwright scripts
-├── playwright.config.ts     # E2E testing config
-├── README.md                # Project documentation
-└── ...
+├── aimodel/onionAI/         # Keras model, training code, and Blynk polling script
+├── README.md
+├── DEPLOYMENT.md
+└── DEPLOYMENT_AUDIT.md
 ```
 
 ## System Overview
@@ -63,7 +62,6 @@ Before running the project, install:
 - npm
 - Python 3.10+
 - MySQL
-- Redis (optional, or use Docker compose)
 
 ## Setting Up the Backend
 
@@ -78,14 +76,20 @@ Create a `.env` file inside the `backend/` folder with values similar to:
 
 ```env
 PORT=8080
-ENABLE_REDIS=false
+NODE_ENV=development
+FRONTEND_URL=http://localhost:5173
 ENABLE_BLYNK_POLLER=false
 DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=your_password
 DB_NAME=onionwatch
-JWT_SECRET=your_secret_key
+DB_PORT=3306
+DB_SSL=false
+DB_SSL_REJECT_UNAUTHORIZED=true
+JWT_SECRET=replace_with_a_long_random_secret
 ```
+
+You can copy `backend/.env.example` and fill in local values. Never commit `.env`.
 
 Run the backend:
 
@@ -115,48 +119,26 @@ The frontend runs by default on:
 http://localhost:5173
 ```
 
-## Running the AI Service
+## AI inference status
 
-The model service is located in `aimodel/service`.
-
-```bash
-cd aimodel/service
-python -m venv .venv
-source .venv/bin/activate   # Linux/macOS
-# or .venv\Scripts\activate  # Windows
-pip install -r requirements.txt
-uvicorn app:app --host 0.0.0.0 --port 8000
-```
-
-If deployed in a cloud environment, the service can also be exposed using the instructions shown in `aimodel/service/README.md`.
-
-## Redis Setup
-
-A Redis container is provided in `compose.yaml`.
-
-```bash
-docker compose up -d
-```
-
-This starts Redis locally on:
-
-```text
-localhost:6379
-```
+The tracked inference program is `aimodel/onionAI/predict_from_blynk.py`. It runs a Python polling worker that loads the `.keras` model, reads Blynk values, and writes predictions to MySQL; it is not an HTTP/FastAPI service. Its dependencies and deployment prerequisites are not fully described in a requirements file. Review [DEPLOYMENT.md](./DEPLOYMENT.md#ml-service-status) before attempting to run it in the cloud.
 
 ## Testing
 
-### Playwright E2E tests
+The frontend package provides build, typecheck, and lint scripts:
 
 ```bash
-npm install
-npm run test:e2e
+cd frontend-only
+npm ci
+npm run build
+npm run typecheck
+npm run lint
 ```
 
-You can also launch the UI mode:
+The tracked repository does not currently include a root package manifest, Playwright configuration, or E2E test files. From the `backend/` directory, check backend JavaScript syntax with:
 
 ```bash
-npm run test:e2e:ui
+node --check index.js
 ```
 
 ## Default App Flow
@@ -170,10 +152,10 @@ npm run test:e2e:ui
 
 ## Notes
 
-- The frontend expects the backend API at `http://localhost:8080/api`.
+- The frontend uses `VITE_API_BASE_URL`, defaulting to `http://localhost:8080/api` for local development.
 - If the backend is not running, the app will not load live data correctly.
-- The Blynk poller and Redis integrations are optional depending on the environment configuration.
-- The AI service may require the model files and relevant environment variables to be configured correctly before prediction requests work end-to-end.
+- The Blynk poller is optional and disabled unless explicitly enabled.
+- Profile photos are stored on local disk by default. Hosted free-tier filesystems may be ephemeral; see the deployment guide before relying on photo persistence.
 
 ## License
 

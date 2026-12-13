@@ -3,10 +3,12 @@ const express = require('express');
 const router = express.Router();
 const { register, login, logout, me } = require('../controllers/authController');
 const { requireAuth } = require('../controllers/authMiddleware');
+const { requireSameOrigin } = require('../middleware/sameOrigin');
+const { requireCsrfForLogout } = require('../middleware/csrfProtection');
 
-router.post('/register', register);
-router.post('/login', login);
-router.post('/logout', logout);
+router.post('/register', requireSameOrigin, register);
+router.post('/login', requireSameOrigin, login);
+router.post('/logout', requireSameOrigin, requireCsrfForLogout, logout);
 router.get('/me', requireAuth, me); // protected: needs a valid cookie to answer
 
 module.exports = router;

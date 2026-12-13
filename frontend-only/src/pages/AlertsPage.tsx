@@ -3,7 +3,7 @@ import { Droplets, Thermometer, Wind, Cpu, Bell, Check, AlertTriangle, Info } fr
 
 import { Alert,SensorReading} from '../lib/mockData';
 import { useTranslation } from 'react-i18next';
-const API_URL = 'http://localhost:8080/api';
+import { API_BASE } from '../lib/api';
 
 // receve the prop from the 
 type Props = {
@@ -30,7 +30,7 @@ export default function AlertsPage({
 
     async function loadReading() {
     try {
-      const res = await fetch(API_URL + '/readings');
+      const res = await fetch(`${API_BASE}/readings`, { credentials: 'include' });
       if (!res.ok) {
         setError(t('errors.readings'));
         setLoading(false);

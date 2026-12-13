@@ -5,7 +5,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const pool = require('../db/connection');
-const { getHardwareConnectionStatus } = require('../services/blynkDeviceStatus');
 
 // GET /api/readings
 // Returns the latest 48 sensor readings (newest last, so charts draw left→right)
@@ -82,15 +81,6 @@ const createReading = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Missing required fields: batch_id, moisture_percent, temperature_celsius, gas_ppm, humidity_percent',
-      });
-    }
-
-    // Check hardware connection status
-    const isOnline = await getHardwareConnectionStatus();
-    if (!isOnline) {
-      return res.status(503).json({
-        success: false,
-        message: 'ESP32 is offline; reading was not stored',
       });
     }
 

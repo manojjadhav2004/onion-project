@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BASE } from './api';
 
 export type DeviceStatus = 'checking' | 'online' | 'offline' | 'unknown';
 
@@ -6,7 +7,7 @@ interface DeviceStatusResponse {
   status: DeviceStatus;
 }
 
-const DEVICE_STATUS_URL = 'http://localhost:8080/api/device/status';
+const DEVICE_STATUS_URL = `${API_BASE}/device/status`;
 const POLL_INTERVAL_MS = 12_000;
 
 function isDeviceStatusResponse(value: unknown): value is DeviceStatusResponse {

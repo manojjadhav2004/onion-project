@@ -6,9 +6,16 @@ const path = require('path');
 const router = express.Router();
 const { getProfile, updateProfile, uploadProfilePhoto } = require('../controllers/profileController');
 const { requireAuth } = require('../controllers/authMiddleware');
+const { requireCsrf } = require('../middleware/csrfProtection');
+const { requireSameOrigin } = require('../middleware/sameOrigin');
 
-const uploadDirectory = path.join(__dirname, '..', 'uploads', 'profiles');
-fs.mkdirSync(uploadDirectory, { recursive: true });
+const uploadDirectory = process.env.UPLOAD_DIR
+  ? path.resolve(__dirname, '..', process.env.UPLOAD_DIR)
+  : path.join(__dirname, '..', 'uploads', 'profiles');
+const uploadsEnabled = process.env.NODE_ENV === 'development';
+if (uploadsEnabled) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 
 const upload = multer({
 	storage: multer.diskStorage({
@@ -25,10 +32,18 @@ const upload = multer({
 	},
 });
 
-// requireAuth runs FIRST on both routes -- if there's no valid cookie,
-// the request is rejected with 401 before it ever reaches the controller
+// Profile reads require a valid session; writes also require same-origin and CSRF checks.
 router.get('/', requireAuth, getProfile);
-router.put('/', requireAuth, updateProfile);
-router.post('/photo', requireAuth, upload.single('photo'), uploadProfilePhoto);
+router.put('/', requireSameOrigin, requireAuth, requireCsrf, updateProfile);
+router.post('/photo', requireSameOrigin, requireAuth, requireCsrf, (req, res, next) => {
+  if (!uploadsEnabled) {
+    return res.status(503).json({
+      success: false,
+      message: 'Profile photo uploads are disabled on temporary production storage',
+    });
+  }
+
+  upload.single('photo')(req, res, next);
+}, uploadProfilePhoto);
 
 module.exports = router;

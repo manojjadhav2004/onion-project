@@ -25,7 +25,7 @@ const PORT = process.env.PORT || 8080;
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(cors({
-  origin: 'https://smart-warehouse-monitoring-system-btech-4.onrender.com',
+  origin: 'http://localhost:5173',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CalendarDays, MapPin, RefreshCw, Search, Store, TrendingUp } from 'lucide-react';
 
-const API_URL = 'https://smart-warehouse-monitoring-system-btech-3.onrender.com/api/market-prices';
+const API_URL = 'http://localhost:8080/api/market-prices';
 
 interface MarketPrice {
   state: string;

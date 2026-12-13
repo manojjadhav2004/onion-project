@@ -6,7 +6,7 @@ interface DeviceStatusResponse {
   status: DeviceStatus;
 }
 
-const DEVICE_STATUS_URL = 'https://smart-warehouse-monitoring-system-btech-3.onrender.com/api/device/status';
+const DEVICE_STATUS_URL = 'http://localhost:8080/api/device/status';
 const POLL_INTERVAL_MS = 12_000;
 
 function isDeviceStatusResponse(value: unknown): value is DeviceStatusResponse {

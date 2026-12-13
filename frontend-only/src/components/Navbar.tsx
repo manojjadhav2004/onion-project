@@ -14,7 +14,7 @@ type Farmer = {
   profile_photo_url?: string | null;
 };
 
-const API_ORIGIN = 'https://smart-warehouse-monitoring-system-btech-3.onrender.com';
+const API_ORIGIN = 'http://localhost:8080';
 
 function profilePhotoUrl(photoPath: string) {
   const normalizedPath = photoPath.startsWith('/api/') ? photoPath : `/api${photoPath}`;

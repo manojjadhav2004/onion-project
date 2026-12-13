@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera } from 'lucide-react';
 
-const API_BASE = 'https://smart-warehouse-monitoring-system-btech-3.onrender.com/api';
+const API_BASE = 'http://localhost:8080/api';
 
 type RegisterPageProps = {
   onRegisterSuccess?: () => void;

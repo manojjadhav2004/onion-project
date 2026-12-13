@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import DeviceStatusIndicator from '../components/DeviceStatusIndicator';
 import { useDeviceStatus } from '../lib/useDeviceStatus';
 
-const API_URL = 'https://smart-warehouse-monitoring-system-btech-3.onrender.com/api';
+const API_URL = 'http://localhost:8080/api';
 interface Farmer {
   farm_name: string;
 }

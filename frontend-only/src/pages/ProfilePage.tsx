@@ -4,7 +4,7 @@ import { FarmerProfile } from '../lib/mockData';
 import { useTranslation } from 'react-i18next';
 import DeviceStatusIndicator from '../components/DeviceStatusIndicator';
 import { useDeviceStatus } from '../lib/useDeviceStatus';
-const API_BASE = "https://smart-warehouse-monitoring-system-btech-3.onrender.com/api";
+const API_BASE = "http://localhost:8080/api";
 
 function profilePhotoUrl(photoPath: string) {
   const normalizedPath = photoPath.startsWith('/api/') ? photoPath : `/api${photoPath}`;

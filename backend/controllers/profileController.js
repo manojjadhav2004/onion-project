@@ -25,7 +25,7 @@ const getProfile = async (req, res) => {
         years_of_experience,
         created_at
       FROM farmer_profiles
-      WHERE farmer_id = ?
+      WHERE farmer_id = ? 
       LIMIT 1`,
       [req.farmerId]
     );

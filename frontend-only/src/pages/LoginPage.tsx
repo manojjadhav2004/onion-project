@@ -1,7 +1,7 @@
   import { useState } from 'react';
   import { useTranslation } from 'react-i18next';
 
-  const API_BASE = "https://smart-warehouse-monitoring-system-btech-3.onrender.com/api"; // confirm this matches your real backend port
+  const API_BASE = "http://localhost:8080/api"; // confirm this matches your real backend port
 interface LoginPageProps {
   onLoginSuccess: () => void;
 }

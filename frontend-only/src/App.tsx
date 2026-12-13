@@ -12,7 +12,7 @@ import type { Alert } from './lib/mockData';
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from './components/LanguageSelector';
 
-const API_BASE = "https://smart-warehouse-monitoring-system-btech-3.onrender.com/api";
+const API_BASE = "http://localhost:8080/api";
 interface Farmer {
   full_name: string;
   farm_name: string;

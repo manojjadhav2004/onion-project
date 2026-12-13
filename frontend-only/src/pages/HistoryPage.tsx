@@ -16,7 +16,7 @@ export default function HistoryPage() {
     const fetchReadings = async () => {
       try {
         const response = await fetch(
-          "https://smart-warehouse-monitoring-system-btech-3.onrender.com/api/readings",
+          "http://localhost:8080/api/readings",
           {
             credentials: "include",
           }

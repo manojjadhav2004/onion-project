@@ -16,8 +16,11 @@ async function getHardwareConnectionStatus() {
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
-      throw new Error(`Blynk status request failed with HTTP ${response.status}`);
-    }
+  const body = await response.text();
+  console.error('[Blynk] Status HTTP:', response.status);
+  console.error('[Blynk] Status response:', body);
+  throw new Error(`Blynk status request failed with HTTP ${response.status}`);
+}
 
     const result = (await response.text()).trim();
     if (result === 'true') return true;

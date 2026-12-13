@@ -26,15 +26,29 @@ const POLL_INTERVAL  = 5000; // milliseconds — matches ESP32 send interval
 const BLYNK_BASE     = 'https://blynk.cloud/external/api/get';
 
 // ── Helper: fetch one virtual pin value from Blynk ───────────────────────────
+
 async function fetchPin(pin) {
-  const url = `${BLYNK_BASE}?token=${BLYNK_TOKEN}&${pin}`;
-  const res  = await fetch(url);
-  if (!res.ok) throw new Error(`Blynk fetch failed for ${pin}: HTTP ${res.status}`);
-  const text = await res.text();
-  const val  = parseFloat(text.trim());
-  if (isNaN(val)) throw new Error(`Blynk returned non-numeric value for ${pin}: "${text}"`);
+  const url = `${BLYNK_BASE}?token=${encodeURIComponent(BLYNK_TOKEN)}&${pin}`;
+
+  const res = await fetch(url);
+  const responseBody = await res.text();
+
+  if (!res.ok) {
+    console.error(`[Blynk] Pin ${pin} returned HTTP ${res.status}`);
+    console.error('[Blynk] Response body:', responseBody);
+
+    throw new Error(`Blynk request failed for ${pin}: HTTP ${res.status}`);
+  }
+
+  const val = parseFloat(responseBody.trim());
+
+  if (isNaN(val)) {
+    throw new Error(`Blynk returned non-numeric value for ${pin}`);
+  }
+
   return val;
 }
+
 
 // ── Main poll function ────────────────────────────────────────────────────────
 async function pollAndSave() {
